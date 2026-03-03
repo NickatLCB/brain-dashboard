@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  dashboard:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_SUPABASE_URL=http://supabase-rest:3000
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - BRAIN_DIR=/brain
+      - N8N_WEBHOOK_SECRET=${N8N_WEBHOOK_SECRET}
+    volumes:
+      - ${BRAIN_HOST_PATH:-/home/brain}:/brain:rw
+    depends_on:
+      - supabase-db
+    restart: unless-stopped
+    networks:
+      - brain-net
+
+  supabase-db:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: brain_dashboard
+    volumes:
+      - supabase-db-data:/var/lib/postgresql/data
+      - ../supabase/migrations:/docker-entrypoint-initdb.d
+    restart: unless-stopped
+    networks:
+      - brain-net
+
+volumes:
+  supabase-db-data:
+
+networks:
+  brain-net:
+    driver: bridge
